@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoachIQ — AI Sports Injury Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #060910;
+  --surface: #0d1420;
+  --surface2: #131d2e;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --teal: #00e5b0;
+  --teal2: #00b88a;
+  --orange: #ff6b35;
+  --text: #e8edf8;
+  --muted: #6b7a99;
+  --dim: #3a4560;
+  --danger: #ff4d6d;
+  --warn: #ffb547;
+}
+
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overflow-x: hidden; }
+
+/* ── NOISE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0; opacity: 0.4;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  padding: 1rem 2.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(6,9,16,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.nav-logo-mark {
+  width: 32px; height: 32px; background: var(--teal); border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+}
+.nav-logo-mark svg { width: 18px; height: 18px; }
+.nav-logo-text { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.1rem; color: var(--text); }
+.nav-links { display: flex; gap: 2rem; list-style: none; }
+.nav-links a { color: var(--muted); text-decoration: none; font-size: 0.875rem; transition: color 0.2s; }
+.nav-links a:hover { color: var(--teal); }
+.nav-cta {
+  background: var(--teal); color: #001a14; padding: 0.5rem 1.25rem;
+  border-radius: 8px; font-weight: 600; font-size: 0.875rem;
+  text-decoration: none; transition: all 0.2s;
+}
+.nav-cta:hover { background: #00ffca; transform: translateY(-1px); }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  position: relative; padding: 6rem 2rem 4rem; text-align: center;
+  overflow: hidden;
+}
+.hero-glow {
+  position: absolute; width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(0,229,176,0.08) 0%, transparent 70%);
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.hero-grid {
+  position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(0,229,176,0.03) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(0,229,176,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black, transparent);
+}
+.hero-content { position: relative; z-index: 1; max-width: 760px; }
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(0,229,176,0.08); border: 1px solid rgba(0,229,176,0.2);
+  color: var(--teal); font-family: 'DM Mono', monospace; font-size: 0.72rem;
+  padding: 6px 14px; border-radius: 100px; margin-bottom: 1.75rem;
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+.hero-tag-dot { width: 6px; height: 6px; background: var(--teal); border-radius: 50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.4)} }
+h1 {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: clamp(2.8rem, 7vw, 5rem); line-height: 1.05;
+  letter-spacing: -0.03em; margin-bottom: 1.25rem;
+}
+h1 .accent { color: var(--teal); }
+h1 .accent2 { color: var(--orange); }
+.hero-desc {
+  font-size: 1.1rem; color: var(--muted); line-height: 1.75;
+  max-width: 540px; margin: 0 auto 2.5rem;
+}
+.hero-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+.btn-primary {
+  background: var(--teal); color: #001a14; padding: 0.85rem 2rem;
+  border-radius: 10px; font-weight: 600; font-size: 0.95rem;
+  text-decoration: none; transition: all 0.2s; border: none; cursor: pointer;
+}
+.btn-primary:hover { background: #00ffca; transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,229,176,0.25); }
+.btn-outline {
+  background: transparent; color: var(--text); padding: 0.85rem 2rem;
+  border-radius: 10px; font-weight: 500; font-size: 0.95rem;
+  text-decoration: none; transition: all 0.2s;
+  border: 1px solid var(--border2); cursor: pointer;
+}
+.btn-outline:hover { border-color: var(--teal); color: var(--teal); }
+.hero-stats {
+  display: flex; gap: 2.5rem; justify-content: center; margin-top: 3.5rem;
+  padding-top: 2.5rem; border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.stat-num { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; color: var(--teal); }
+.stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* ── SECTIONS ── */
+section { padding: 5rem 2rem; position: relative; }
+.container { max-width: 1100px; margin: 0 auto; }
+.section-tag {
+  font-family: 'DM Mono', monospace; font-size: 0.72rem;
+  color: var(--teal); text-transform: uppercase; letter-spacing: 0.15em;
+  margin-bottom: 0.75rem;
+}
+.section-title {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: clamp(1.8rem, 4vw, 2.8rem); letter-spacing: -0.02em;
+  margin-bottom: 1rem; line-height: 1.1;
+}
+.section-desc { color: var(--muted); font-size: 1rem; line-height: 1.7; max-width: 520px; }
+
+/* ── FEATURES ── */
+.features-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem; margin-top: 3.5rem;
+}
+.feature-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 1.75rem;
+  transition: all 0.3s; position: relative; overflow: hidden;
+}
+.feature-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(0,229,176,0.03), transparent);
+  opacity: 0; transition: opacity 0.3s;
+}
+.feature-card:hover { border-color: rgba(0,229,176,0.2); transform: translateY(-2px); }
+.feature-card:hover::before { opacity: 1; }
+.feature-icon {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: rgba(0,229,176,0.1); display: flex; align-items: center;
+  justify-content: center; margin-bottom: 1rem; font-size: 1.25rem;
+}
+.feature-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 0.5rem; }
+.feature-desc { font-size: 0.875rem; color: var(--muted); line-height: 1.65; }
+
+/* ── HOW IT WORKS ── */
+.how-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0; margin-top: 3.5rem; }
+.step {
+  padding: 2rem 1.5rem; position: relative;
+  border-right: 1px solid var(--border);
+}
+.step:last-child { border-right: none; }
+.step-num {
+  font-family: 'Syne', sans-serif; font-size: 3.5rem; font-weight: 800;
+  color: rgba(0,229,176,0.1); line-height: 1; margin-bottom: 0.75rem;
+}
+.step-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem; margin-bottom: 0.5rem; color: var(--text); }
+.step-desc { font-size: 0.825rem; color: var(--muted); line-height: 1.6; }
+
+/* ── DEMO SECTION ── */
+#demo { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.demo-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start; }
+@media(max-width:768px){ .demo-wrap { grid-template-columns: 1fr; } }
+
+/* CASE CARD */
+.case-card {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 16px; overflow: hidden;
+}
+.case-card-header {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+}
+.case-avatar {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: linear-gradient(135deg, #0d2e26, #1a4a3a);
+  border: 2px solid var(--teal);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.85rem; color: var(--teal);
+  flex-shrink: 0;
+}
+.case-name { font-weight: 600; font-size: 0.95rem; }
+.case-meta { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
+.case-body { padding: 1.25rem; }
+.case-label {
+  font-family: 'DM Mono', monospace; font-size: 0.65rem;
+  color: var(--teal); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 6px;
+}
+.case-text { font-size: 0.875rem; color: var(--muted); line-height: 1.65; margin-bottom: 1rem; }
+.vitals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 1rem; }
+.vital { background: var(--surface2); border-radius: 7px; padding: 7px 10px; }
+.vital-k { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.vital-v { font-size: 0.8rem; color: var(--text); font-weight: 500; margin-top: 2px; }
+
+/* DIAGNOSIS PANEL */
+.diag-panel { display: flex; flex-direction: column; gap: 1rem; }
+.diag-title {
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.1rem;
+  margin-bottom: 0.25rem;
+}
+.diag-subtitle { font-size: 0.825rem; color: var(--muted); margin-bottom: 1rem; }
+.diag-options { display: flex; flex-direction: column; gap: 8px; }
+.diag-option {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 0.85rem 1rem;
+  font-size: 0.875rem; color: var(--text);
+  cursor: pointer; transition: all 0.18s;
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'DM Sans', sans-serif;
+}
+.diag-option:hover:not(.locked) { border-color: var(--teal); background: rgba(0,229,176,0.05); }
+.diag-option.correct { border-color: var(--teal); background: rgba(0,229,176,0.08); color: var(--teal); }
+.diag-option.wrong { border-color: var(--danger); background: rgba(255,77,109,0.08); color: var(--danger); }
+.diag-letter {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'DM Mono', monospace; font-size: 0.7rem; flex-shrink: 0;
+}
+.feedback {
+  border-radius: 10px; padding: 1rem;
+  display: none; animation: fadeUp 0.3s ease;
+}
+.feedback.show { display: block; }
+.feedback.correct { background: rgba(0,229,176,0.06); border: 1px solid rgba(0,229,176,0.2); }
+.feedback.wrong   { background: rgba(255,77,109,0.06); border: 1px solid rgba(255,77,109,0.2); }
+.feedback-title { font-weight: 600; font-size: 0.875rem; margin-bottom: 6px; }
+.feedback.correct .feedback-title { color: var(--teal); }
+.feedback.wrong   .feedback-title { color: var(--danger); }
+.feedback-text { font-size: 0.8rem; color: var(--muted); line-height: 1.6; }
+.btn-next-case {
+  background: var(--teal); color: #001a14;
+  border: none; border-radius: 8px; padding: 0.7rem 1.5rem;
+  font-weight: 600; font-size: 0.875rem; cursor: pointer;
+  transition: all 0.2s; margin-top: 0.5rem; display: none;
+  font-family: 'DM Sans', sans-serif;
+}
+.btn-next-case.show { display: inline-block; }
+.btn-next-case:hover { background: #00ffca; }
+.score-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.75rem 1rem; background: var(--surface2);
+  border-radius: 10px; margin-bottom: 0.75rem;
+}
+.score-val { font-family: 'Syne', sans-serif; font-weight: 800; color: var(--teal); font-size: 1.1rem; }
+.score-label { font-size: 0.75rem; color: var(--muted); }
+.progress-bar-wrap { height: 3px; background: var(--surface2); border-radius: 100px; margin-bottom: 1.25rem; overflow: hidden; }
+.progress-bar-fill { height: 3px; background: var(--teal); border-radius: 100px; transition: width 0.4s ease; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── ABOUT / FOUNDER ── */
+.founder-card {
+  display: grid; grid-template-columns: auto 1fr; gap: 2rem;
+  align-items: center; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 20px;
+  padding: 2.5rem; margin-top: 3rem;
+}
+@media(max-width:600px){ .founder-card { grid-template-columns: 1fr; text-align: center; } }
+.founder-avatar {
+  width: 80px; height: 80px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--teal2), #003d2a);
+  border: 3px solid var(--teal);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.5rem; color: var(--teal);
+}
+.founder-name { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.15rem; margin-bottom: 4px; }
+.founder-title { font-size: 0.825rem; color: var(--teal); margin-bottom: 0.75rem; }
+.founder-bio { font-size: 0.875rem; color: var(--muted); line-height: 1.7; }
+.founder-links { display: flex; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; }
+.founder-link {
+  font-size: 0.78rem; color: var(--muted); text-decoration: none;
+  border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px;
+  transition: all 0.2s;
+}
+.founder-link:hover { color: var(--teal); border-color: var(--teal); }
+
+/* ── RESEARCH STRIP ── */
+.research-strip {
+  background: linear-gradient(135deg, rgba(0,229,176,0.04), rgba(255,107,53,0.04));
+  border: 1px solid var(--border); border-radius: 16px;
+  padding: 2rem; margin-top: 3rem;
+}
+.research-strip-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 1rem; }
+.doi-list { display: flex; flex-direction: column; gap: 8px; }
+.doi-item { display: flex; align-items: flex-start; gap: 10px; }
+.doi-badge {
+  font-family: 'DM Mono', monospace; font-size: 0.65rem;
+  background: rgba(0,229,176,0.1); color: var(--teal);
+  padding: 3px 8px; border-radius: 5px; flex-shrink: 0; margin-top: 2px;
+}
+.doi-text { font-size: 0.825rem; color: var(--muted); line-height: 1.5; }
+
+/* ── FOOTER ── */
+footer {
+  padding: 2.5rem 2rem; border-top: 1px solid var(--border);
+  text-align: center;
+}
+.footer-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.2rem; color: var(--teal); margin-bottom: 0.5rem; }
+.footer-text { font-size: 0.8rem; color: var(--muted); line-height: 1.7; }
+
+/* ── SCROLL ANIMATIONS ── */
+.reveal { opacity: 0; transform: translateY(24px); transition: all 0.65s cubic-bezier(0.22,1,0.36,1); }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+.reveal-d1 { transition-delay: 0.1s; }
+.reveal-d2 { transition-delay: 0.2s; }
+.reveal-d3 { transition-delay: 0.3s; }
+.reveal-d4 { transition-delay: 0.4s; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#">
+    <div class="nav-logo-mark">
+      <svg viewBox="0 0 18 18" fill="none"><path d="M9 1.5L11.5 7H17L12.5 10.5L14.5 16L9 12.5L3.5 16L5.5 10.5L1 7H6.5L9 1.5Z" fill="#001a14"/></svg>
+    </div>
+    <span class="nav-logo-text">CoachIQ</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#how">How it works</a></li>
+    <li><a href="#demo">Try demo</a></li>
+    <li><a href="#about">About</a></li>
+  </ul>
+  <a href="#demo" class="nav-cta">Try it free</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <div class="hero-tag">
+      <span class="hero-tag-dot"></span>
+      AI-powered sports medicine · Built by OrthoAI
+    </div>
+    <h1>Predict injuries<br>before they <span class="accent">happen</span></h1>
+    <p class="hero-desc">CoachIQ brings evidence-based orthopaedic intelligence to coaches, athletes, and sports medicine students. Real clinical reasoning. Real data. Built on published research.</p>
+    <div class="hero-actions">
+      <a href="#demo" class="btn-primary">Try the diagnosis demo</a>
+      <a href="#about" class="btn-outline">Learn about OrthoAI</a>
+    </div>
+    <div class="hero-stats">
+      <div><div class="stat-num">10</div><div class="stat-label">Clinical Cases</div></div>
+      <div><div class="stat-num">5</div><div class="stat-label">Sports Covered</div></div>
+      <div><div class="stat-num">3</div><div class="stat-label">Peer Preprints</div></div>
+      <div><div class="stat-num">9</div><div class="stat-label">Risk Factors</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-tag">What CoachIQ does</div>
+      <h2 class="section-title">Sports medicine intelligence,<br>built from real evidence</h2>
+      <p class="section-desc">Every feature is grounded in published sports medicine and orthopaedic research — not guesswork.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card reveal reveal-d1">
+        <div class="feature-icon">⚡</div>
+        <div class="feature-title">Injury Risk Prediction</div>
+        <div class="feature-desc">9-factor weighted model based on Gabbett's (2016) ACWR framework. Input training loads, sleep, history — get injury probability across 8 body regions.</div>
+      </div>
+      <div class="feature-card reveal reveal-d2">
+        <div class="feature-icon">🩺</div>
+        <div class="feature-title">Clinical Diagnosis Simulator</div>
+        <div class="feature-desc">10 real athlete cases. Order investigations. Use clinical tests — Lachman, Ottawa rules, Clarke's test. Make your diagnosis. Get evidence-based management.</div>
+      </div>
+      <div class="feature-card reveal reveal-d3">
+        <div class="feature-icon">📊</div>
+        <div class="feature-title">Training Load Analytics</div>
+        <div class="feature-desc">ACWR, training monotony, strain, and load spike detection. Live charts, heatmaps, and weekly periodisation plans generated from your data.</div>
+      </div>
+      <div class="feature-card reveal reveal-d4">
+        <div class="feature-icon">🦴</div>
+        <div class="feature-title">Orthopaedic AI Research</div>
+        <div class="feature-desc">Built on three independent preprints covering AI in fracture detection, personalised surgical planning, and sports injury prediction — all DOI-indexed.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how" style="background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-tag">The process</div>
+      <h2 class="section-title">How CoachIQ works</h2>
+    </div>
+    <div class="how-grid reveal">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-title">Input athlete data</div>
+        <div class="step-desc">Training loads over 4 weeks, RPE scores, sleep hours, injury history, strength asymmetry.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-title">Risk engine runs</div>
+        <div class="step-desc">9-factor weighted model calculates ACWR, monotony, strain, and per-region injury probability.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-title">See your heatmap</div>
+        <div class="step-desc">Visual injury risk across 8 body regions — ankle, knee, hamstring, shoulder, lumbar, groin, elbow, calf.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">04</div>
+        <div class="step-title">Get your plan</div>
+        <div class="step-desc">Risk-adjusted 7-day training plan and evidence-based recommendations to reduce injury probability.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO -->
+<section id="demo">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-tag">Interactive demo</div>
+      <h2 class="section-title">Diagnose the athlete</h2>
+      <p class="section-desc">Real cases. Real clinical reasoning. Work through the history, then make your diagnosis.</p>
+    </div>
+    <div class="demo-wrap" style="margin-top: 2.5rem;">
+      <!-- CASE CARD -->
+      <div class="reveal reveal-d1">
+        <div class="case-card" id="caseCard">
+          <div class="case-card-header">
+            <div class="case-avatar" id="caseAvatar">CR</div>
+            <div>
+              <div class="case-name" id="caseName">Hamza, 22</div>
+              <div class="case-meta" id="caseMeta">Cricket · Fast Bowler</div>
+            </div>
+          </div>
+          <div class="case-body">
+            <div class="case-label">Presenting complaint</div>
+            <div class="case-text" id="caseText">Sharp anterior knee pain after landing awkwardly on a delivery stride 3 days ago. Pain worsens on stairs and squatting. Reports a 'giving way' sensation once. No acute swelling or locking.</div>
+            <div class="vitals-grid" id="vitalsGrid">
+              <div class="vital"><div class="vital-k">Mechanism</div><div class="vital-v">Landing impact</div></div>
+              <div class="vital"><div class="vital-k">Location</div><div class="vital-v">Anterior knee</div></div>
+              <div class="vital"><div class="vital-k">Duration</div><div class="vital-v">3 days</div></div>
+              <div class="vital"><div class="vital-k">VAS Pain</div><div class="vital-v">7 / 10</div></div>
+            </div>
+            <div class="case-label">Key findings</div>
+            <div class="case-text" id="caseFindings">Ottawa criteria negative. Lachman: firm endpoint — ACL intact. McMurray: negative. Clarke's test: POSITIVE — grimace on resisted quad contraction, crepitus noted.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DIAGNOSIS PANEL -->
+      <div class="diag-panel reveal reveal-d2">
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar" style="width:10%"></div></div>
+        <div class="score-row">
+          <div><div class="score-label">Score</div><div class="score-val" id="scoreVal">0 pts</div></div>
+          <div style="text-align:right"><div class="score-label">Case</div><div class="score-val" id="caseNum">1 / 5</div></div>
+        </div>
+        <div class="diag-title" id="diagTitle">What is your diagnosis?</div>
+        <div class="diag-subtitle" id="diagSubtitle">Select the most likely diagnosis based on the clinical findings above.</div>
+        <div class="diag-options" id="diagOptions"></div>
+        <div class="feedback" id="feedback">
+          <div class="feedback-title" id="feedbackTitle"></div>
+          <div class="feedback-text" id="feedbackText"></div>
+        </div>
+        <button class="btn-next-case" id="btnNext" onclick="nextCase()">Next case →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about" style="background: var(--surface); border-top: 1px solid var(--border);">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-tag">The project</div>
+      <h2 class="section-title">Built by a student,<br>grounded in research</h2>
+      <p class="section-desc">CoachIQ started as a question: can a pre-medical student without lab access do real AI research in sports medicine? The answer became three preprints, four Python projects, and this platform.</p>
+    </div>
+    <div class="founder-card reveal">
+      <div class="founder-avatar">ME</div>
+      <div>
+        <div class="founder-name">Muhammad Ebadur Rahman Siddiqui</div>
+        <div class="founder-title">Founder, OrthoAI · Pre-Medical Student, Karachi</div>
+        <div class="founder-bio">Self-directed researcher investigating AI applications in orthopaedic diagnostics and sports medicine. Author of three open-access preprints. Developed 4,700+ lines of Python across clinical simulation, risk prediction, and real-time game development. All work independent — no institutional support or lab access.</div>
+        <div class="founder-links">
+          <a href="https://github.com/Ebad2601" class="founder-link" target="_blank">GitHub</a>
+          <a href="https://zenodo.org" class="founder-link" target="_blank">Zenodo Preprints</a>
+          <a href="mailto:m.ebadurrahmansiddiqui@gmail.com" class="founder-link">Contact</a>
+        </div>
+      </div>
+    </div>
+    <div class="research-strip reveal">
+      <div class="research-strip-title">Published Research — Open Access · DOI-indexed</div>
+      <div class="doi-list">
+        <div class="doi-item">
+          <span class="doi-badge">DOI</span>
+          <span class="doi-text">Machine Learning for Prediction of Sports-Related Musculoskeletal Injuries — 10.5281/zenodo.18693943</span>
+        </div>
+        <div class="doi-item">
+          <span class="doi-badge">DOI</span>
+          <span class="doi-text">Artificial Intelligence in Fracture Detection: Current Capabilities, Clinical Impact, and Future Directions — 10.5281/zenodo.18612215</span>
+        </div>
+        <div class="doi-item">
+          <span class="doi-badge">DOI</span>
+          <span class="doi-text">The Role of AI in Personalised Orthopaedic Surgery: From Prediction to Precision Medicine — 10.5281/zenodo.18612703</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">CoachIQ</div>
+  <div class="footer-text">
+    Built by Muhammad Ebadur Rahman Siddiqui · OrthoAI Project · Karachi, Pakistan<br>
+    Open source · <a href="https://github.com/Ebad2601" style="color:var(--teal)">github.com/Ebad2601</a>
+  </div>
+</footer>
+
+<script>
+// ── DEMO CASES ────────────────────────────────────────────────
+const CASES = [
+  {
+    avatar:"CR", name:"Hamza, 22", meta:"Cricket · Fast Bowler",
+    text:"Sharp anterior knee pain after landing awkwardly on a delivery stride 3 days ago. Pain worsens on stairs and squatting. Reports a 'giving way' sensation once.",
+    vitals:[["Mechanism","Landing impact"],["Location","Anterior knee"],["Duration","3 days"],["VAS Pain","7 / 10"]],
+    findings:"Ottawa criteria negative. Lachman: firm endpoint — ACL intact. McMurray: negative. Clarke's test: POSITIVE — grimace on resisted quad contraction, crepitus noted.",
+    options:["ACL tear","Patellar tendinopathy","Patellofemoral pain syndrome","Medial meniscus tear"],
+    correct:2,
+    explanation:"Patellofemoral Pain Syndrome (PFPS). Anterior knee pain worse on loading activities, positive Clarke's test, negative Lachman and McMurray all point here. Common in fast bowlers due to repetitive landing forces."
+  },
+  {
+    avatar:"FB", name:"Sofia, 19", meta:"Football · Midfielder",
+    text:"Twisted ankle in a match 48 hours ago. Immediate swelling, unable to weight-bear. Pain lateral to the ankle. Now can take a few steps but limping significantly.",
+    vitals:[["Mechanism","Inversion twist"],["Location","Lateral ankle"],["Duration","48 hours"],["Weight-bear","Partial"]],
+    findings:"Ottawa ankle rules POSITIVE — bony tenderness at posterior lateral malleolus tip. X-ray: no fracture. Anterior drawer: increased laxity, soft endpoint.",
+    options:["Maisonneuve fracture","Lateral ankle ligament sprain (ATFL)","Peroneal tendon rupture","Talar dome fracture"],
+    correct:1,
+    explanation:"Lateral ankle ligament sprain — ATFL involvement. Ottawa positive indicated imaging which cleared fracture. Positive anterior drawer with soft endpoint confirms ligament disruption. Grade II–III sprain."
+  },
+  {
+    avatar:"SW", name:"Tariq, 25", meta:"Swimming · Freestyle",
+    text:"4-week progressive shoulder pain, worse with overhead strokes and reaching behind the back. No acute injury. Training 5 sessions per week, 4km per session.",
+    vitals:[["Mechanism","Overuse overhead"],["Location","Superior shoulder"],["Duration","4 weeks"],["Training","5×/week"]],
+    findings:"Neer's test: POSITIVE. Hawkins-Kennedy: POSITIVE. Empty can test: POSITIVE — weakness and pain. Speed's test: negative.",
+    options:["Biceps tendinopathy","AC joint arthritis","Supraspinatus impingement syndrome","Glenohumeral instability"],
+    correct:2,
+    explanation:"Supraspinatus impingement syndrome. Two positive impingement tests with weak empty can in a high-volume overhead athlete is textbook. Chronic overuse has narrowed the subacromial space."
+  },
+  {
+    avatar:"BB", name:"Deven, 23", meta:"Basketball · Power Forward",
+    text:"Landed from a rebound and felt his knee 'buckle inward.' Immediate large swelling within the hour. Heard a distinct pop. Cannot straighten knee fully — very unstable.",
+    vitals:[["Mechanism","Valgus landing"],["Swelling","Immediate, large"],["Pop heard","Yes"],["Instability","Significant"]],
+    findings:"Lachman: POSITIVE — significant anterior translation, soft endpoint, 2+ grade. Anterior drawer: POSITIVE. MRI: complete ACL tear, lateral bone bruise pattern.",
+    options:["Grade III MCL tear","Posterior cruciate ligament tear","Anterior cruciate ligament rupture","Patella dislocation"],
+    correct:2,
+    explanation:"ACL rupture confirmed. Classic triad: audible pop, immediate haemarthrosis, positive Lachman. Valgus landing mechanism and lateral kissing bone bruise are pathognomonic. Surgical referral indicated."
+  },
+  {
+    avatar:"GY", name:"Zara, 15", meta:"Gymnastics · Artistic",
+    text:"6 weeks of worsening low back pain, unilateral left side, worse with back extension and single-leg activities. No trauma. Training 20+ hours per week.",
+    vitals:[["Mechanism","Repetitive extension"],["Location","Lower back, left"],["Training","20h+/week"],["Age","15 — skeletally immature"]],
+    findings:"Single leg extension (stork) test: POSITIVE on left. X-ray: subtle lucency at L4 pars — Scotty dog sign. MRI: L4 pars stress reaction, bone marrow oedema. No spondylolisthesis.",
+    options:["L4/L5 disc herniation","Spondylolysis (pars stress reaction)","Sacroiliac joint dysfunction","Scheuermann's kyphosis"],
+    correct:1,
+    explanation:"Spondylolysis — pars interarticularis stress reaction. Young gymnast, high-volume extension sport, unilateral pain, positive stork test, pars changes on MRI. THE injury in young gymnasts."
+  }
+];
+
+let currentCase = 0;
+let score = 0;
+let answered = false;
+
+function loadCase(idx) {
+  const c = CASES[idx];
+  answered = false;
+  document.getElementById('caseAvatar').textContent = c.avatar;
+  document.getElementById('caseName').textContent = c.name;
+  document.getElementById('caseMeta').textContent = c.meta;
+  document.getElementById('caseText').textContent = c.text;
+  document.getElementById('caseFindings').textContent = c.findings;
+  document.getElementById('caseNum').textContent = (idx+1) + ' / ' + CASES.length;
+  document.getElementById('progressBar').style.width = ((idx / CASES.length) * 100) + '%';
+
+  // Vitals
+  const vg = document.getElementById('vitalsGrid');
+  vg.innerHTML = c.vitals.map(([k,v]) =>
+    `<div class="vital"><div class="vital-k">${k}</div><div class="vital-v">${v}</div></div>`
+  ).join('');
+
+  // Options
+  const letters = ['A','B','C','D'];
+  const opts = document.getElementById('diagOptions');
+  opts.innerHTML = c.options.map((opt, i) =>
+    `<button class="diag-option" id="opt${i}" onclick="selectDiag(${i})">
+      <span class="diag-letter">${letters[i]}</span>${opt}
+    </button>`
+  ).join('');
+
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('btnNext').className = 'btn-next-case';
+  document.getElementById('diagTitle').textContent = 'What is your diagnosis?';
+  document.getElementById('diagSubtitle').textContent = 'Select the most likely diagnosis based on the clinical findings above.';
+}
+
+function selectDiag(idx) {
+  if (answered) return;
+  answered = true;
+  const c = CASES[currentCase];
+  const isCorrect = idx === c.correct;
+  const pts = isCorrect ? 20 : 0;
+  score += pts;
+  document.getElementById('scoreVal').textContent = score + ' pts';
+
+  document.querySelectorAll('.diag-option').forEach(b => b.classList.add('locked'));
+  document.getElementById('opt' + idx).classList.add(isCorrect ? 'correct' : 'wrong');
+  if (!isCorrect) document.getElementById('opt' + c.correct).classList.add('correct');
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback show ' + (isCorrect ? 'correct' : 'wrong');
+  document.getElementById('feedbackTitle').textContent = isCorrect ? '✓ Correct — ' + c.options[c.correct] : '✗ Incorrect — ' + c.options[c.correct];
+  document.getElementById('feedbackText').textContent = c.explanation;
+
+  if (currentCase < CASES.length - 1) {
+    document.getElementById('btnNext').className = 'btn-next-case show';
+  } else {
+    document.getElementById('btnNext').className = 'btn-next-case show';
+    document.getElementById('btnNext').textContent = 'See results';
+    document.getElementById('btnNext').onclick = showResults;
+  }
+}
+
+function nextCase() {
+  currentCase++;
+  loadCase(currentCase);
+}
+
+function showResults() {
+  const pct = Math.round((score / (CASES.length * 20)) * 100);
+  let grade = pct >= 80 ? 'A' : pct >= 60 ? 'B' : pct >= 40 ? 'C' : 'D';
+  document.getElementById('caseCard').innerHTML = `
+    <div style="padding:2rem;text-align:center">
+      <div style="font-family:Syne,sans-serif;font-size:3.5rem;font-weight:800;color:var(--teal)">${grade}</div>
+      <div style="font-size:0.875rem;color:var(--muted);margin-top:6px">Final score: ${score} / ${CASES.length*20} pts (${pct}%)</div>
+      <div style="font-size:0.825rem;color:var(--muted);margin-top:1rem;line-height:1.6">
+        ${pct >= 80 ? 'Outstanding clinical reasoning. Sports medicine awaits.' :
+          pct >= 60 ? 'Solid diagnostic thinking. Keep studying the clinical tests.' :
+          'Review the cases and revisit the evidence base.'}
+      </div>
+      <button class="btn-primary" style="margin-top:1.5rem;border:none" onclick="restartDemo()">Play again</button>
+    </div>`;
+  document.getElementById('progressBar').style.width = '100%';
+  document.getElementById('diagOptions').innerHTML = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('btnNext').className = 'btn-next-case';
+}
+
+function restartDemo() {
+  currentCase = 0; score = 0;
+  document.getElementById('caseCard').innerHTML = `
+    <div class="case-card-header">
+      <div class="case-avatar" id="caseAvatar"></div>
+      <div><div class="case-name" id="caseName"></div><div class="case-meta" id="caseMeta"></div></div>
+    </div>
+    <div class="case-body">
+      <div class="case-label">Presenting complaint</div>
+      <div class="case-text" id="caseText"></div>
+      <div class="vitals-grid" id="vitalsGrid"></div>
+      <div class="case-label">Key findings</div>
+      <div class="case-text" id="caseFindings"></div>
+    </div>`;
+  loadCase(0);
+}
+
+// ── SCROLL REVEAL ──────────────────────────────────────────────
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// Init
+loadCase(0);
+</script>
+</body>
+</html>
